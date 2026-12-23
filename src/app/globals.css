@@ -1,0 +1,121 @@
+@import "tailwindcss";
+
+/* =============================================================================
+   Design tokens — copied from the Figma design system "Pixel Quest Portfolio"
+   (variable collections PQ · Primitives / Semantic / Spacing).
+   Tailwind turns each --color-* into classes, e.g. bg-surface, text-muted.
+   ========================================================================== */
+@theme {
+  /* Backgrounds */
+  --color-inset: #07071a;     /* bg/inset   – inputs, deepest layer */
+  --color-page: #10102a;      /* bg/page    – page background */
+  --color-section: #16163a;   /* bg/section – sidebar */
+  --color-surface: #1c1c44;   /* bg/surface – panels and cards */
+  --color-raised: #1f1f4d;    /* bg/raised  – hover / selected rows */
+
+  /* Borders */
+  --color-line: #2e2e66;      /* border/default */
+  --color-line-soft: #3a3a7a; /* border/subtle */
+
+  /* Text */
+  --color-cream: #f3ead3;     /* text/primary */
+  --color-highlight: #fff3c4; /* text/highlight – hover state of yellow buttons */
+  --color-muted: #a9a6c9;     /* text/muted */
+  --color-subtle: #8e8ac9;    /* text/subtle */
+
+  /* Accents and status */
+  --color-yellow: #ffce3a;    /* action/primary, skill UI/UX */
+  --color-green: #5cc56b;     /* status/success, skill Data */
+  --color-grass: #3e8e5b;     /* world/grass-dark */
+  --color-red: #e2574c;       /* status/danger */
+  --color-blue: #6ea8ff;      /* status/info, skill Programming */
+  --color-orange: #ff8a4c;    /* status/warning, skill ML */
+  --color-pink: #e879f9;      /* skill Photography */
+
+  /* Fonts (loaded in src/app/layout.tsx) */
+  --font-display: var(--font-jersey);  /* big headings */
+  --font-label: var(--font-press);     /* small caps labels and buttons */
+  --font-body: var(--font-pixelify);   /* everything else */
+
+  /* Hard pixel shadows: PQ/Shadow · Hard 2 / 4 / 8 */
+  --shadow-px2: 2px 2px 0 0 #000;
+  --shadow-px4: 4px 4px 0 0 #000;
+  --shadow-px8: 8px 8px 0 0 #000;
+}
+
+/* =============================================================================
+   Base
+   ========================================================================== */
+body {
+  background: var(--color-page);
+  color: var(--color-cream);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/* Keyboard focus must always be visible. */
+:focus-visible {
+  outline: 2px solid var(--color-yellow);
+  outline-offset: 2px;
+}
+
+/* =============================================================================
+   Reusable UI pieces — the coded version of the Figma components
+   (Button, Input, Tag, Status Badge, panels). Use them as plain class names.
+   ========================================================================== */
+@layer components {
+  /* Small uppercase label above a field: "TITLE", "URL SLUG" … */
+  .label {
+    @apply mb-2 block font-label text-[10px] uppercase tracking-wide text-muted;
+  }
+
+  /* Text input, textarea and select. */
+  .input {
+    @apply w-full border-2 border-line bg-inset px-4 py-3 text-cream
+      placeholder:text-subtle focus:border-yellow focus:outline-none;
+  }
+
+  /* Bordered box that holds a group of content. */
+  .panel {
+    @apply border-2 border-line bg-surface p-6;
+  }
+  .panel-title {
+    @apply mb-4 font-label text-xs uppercase text-cream;
+  }
+
+  /* Buttons. .btn is the base; add one colour variant. */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 border-2 px-5 py-3
+      font-label text-[11px] uppercase transition-[translate,background-color,box-shadow]
+      duration-100 hover:-translate-x-px hover:-translate-y-px active:translate-0
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-inset bg-yellow text-inset shadow-px4 hover:bg-highlight hover:shadow-px2;
+  }
+  .btn-ghost {
+    @apply border-cream bg-transparent text-cream hover:border-yellow hover:text-yellow hover:shadow-px4;
+  }
+  .btn-danger {
+    @apply border-inset bg-red text-cream shadow-px4 hover:shadow-px2;
+  }
+
+  /* Small square icon button used for ✎ edit / ✕ delete / ▲▼ move. */
+  .icon-btn {
+    @apply inline-flex size-8 cursor-pointer items-center justify-center border-2 border-line
+      text-sm text-muted hover:border-yellow hover:text-yellow disabled:opacity-30;
+  }
+
+  /* Yellow text link: "VIEW ALL →", "MANAGE →". */
+  .link {
+    @apply font-label text-[10px] uppercase text-yellow hover:underline;
+  }
+
+  /* Filter chip: "ALL 10", "UI/UX 7". Add .chip-active for the selected one. */
+  .chip {
+    @apply border-2 border-line px-3 py-2 font-label text-[10px] uppercase text-muted
+      hover:border-yellow hover:text-yellow;
+  }
+  .chip-active {
+    @apply border-yellow bg-yellow text-inset hover:text-inset;
+  }
+}
