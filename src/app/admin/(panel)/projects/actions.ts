@@ -6,7 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { ACCEPT, deleteByUrl, filesFrom, uploadFile } from "@/lib/storage";
+import { deleteByUrl, urlsFrom } from "@/lib/storage";
 import type { ActionResult, ProjectStatus } from "@/lib/types";
 import { checked, slugify, text } from "@/lib/utils";
 
@@ -39,15 +39,11 @@ export async function saveProject(id: string | null, _prev: ActionResult, form: 
   const oldImages: string[] = id
     ? ((await supabase.from("projects").select("images").eq("id", id).single()).data?.images ?? [])
     : [];
-  let images = form.getAll("keep_images").map(String).filter((url) => oldImages.includes(url));
-  try {
-    for (const file of filesFrom(form, "images")) {
-      images.push(await uploadFile(supabase, file, `projects/${slug}`, ACCEPT.image));
-    }
-  } catch (error) {
-    return { ok: false, message: (error as Error).message };
-  }
-  images = images.filter(Boolean);
+  // New images were already uploaded by the browser (lib/upload-client.ts).
+  const images = [
+    ...form.getAll("keep_images").map(String).filter((url) => oldImages.includes(url)),
+    ...urlsFrom(form, "images_url"),
+  ];
 
   const values = {
     title,

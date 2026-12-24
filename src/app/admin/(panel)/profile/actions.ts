@@ -5,7 +5,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
-import { ACCEPT, deleteByUrl, filesFrom, uploadFile } from "@/lib/storage";
+import { deleteByUrl, urlsFrom } from "@/lib/storage";
 import type { ActionResult } from "@/lib/types";
 import { checked, text } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ function refresh() {
 }
 
 /**
- * Saves the Player card form. A new photo or CV replaces the old file,
+ * Saves the Player card form. A new photo or CV (uploaded by the browser) replaces the old file,
  * and the old file is deleted after the save succeeds.
  */
 export async function saveProfile(_prev: ActionResult, form: FormData): Promise<ActionResult> {
@@ -41,15 +41,11 @@ export async function saveProfile(_prev: ActionResult, form: FormData): Promise<
     skills_extra: form.getAll("skills_extra").map(String),
   };
 
-  // Optional new files.
-  const [photo] = filesFrom(form, "photo");
-  const [cv] = filesFrom(form, "cv");
-  try {
-    if (photo) values.photo_url = await uploadFile(supabase, photo, "profile", ACCEPT.image);
-    if (cv) values.cv_url = await uploadFile(supabase, cv, "profile", ACCEPT.pdf);
-  } catch (error) {
-    return { ok: false, message: (error as Error).message };
-  }
+  // Optional new files, already uploaded by the browser (lib/upload-client.ts).
+  const [photo] = urlsFrom(form, "photo_url");
+  const [cv] = urlsFrom(form, "cv_url");
+  if (photo) values.photo_url = photo;
+  if (cv) values.cv_url = cv;
 
   // upsert = update row 1, or create it if the seed was never run.
   const { error } = await supabase.from("profile").upsert(values);

@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { ALBUMS } from "@/lib/constants";
-import { ACCEPT, deleteByUrl, filesFrom, uploadFile } from "@/lib/storage";
+import { deleteByUrl, urlsFrom } from "@/lib/storage";
 import type { ActionResult } from "@/lib/types";
 import { checked, text } from "@/lib/utils";
 
@@ -16,28 +16,21 @@ function refresh() {
   revalidatePath("/", "layout");
 }
 
-/** Uploads one or more photos into the chosen album. */
+/** Adds photos (already uploaded by the browser, see lib/upload-client.ts) to the chosen album. */
 export async function uploadPhotos(_prev: ActionResult, form: FormData): Promise<ActionResult> {
   const supabase = await requireAdmin();
-  const files = filesFrom(form, "photos");
-  if (files.length === 0) return { ok: false, message: "Pick at least one photo." };
+  const urls = urlsFrom(form, "photos_url");
+  if (urls.length === 0) return { ok: false, message: "Pick at least one photo." };
 
   const album = ALBUMS.includes(text(form, "album")) ? text(form, "album") : ALBUMS[0];
-
-  try {
-    for (const file of files) {
-      const url = await uploadFile(supabase, file, "photos", ACCEPT.image);
-      // Caption starts as the file name without its extension.
-      const caption = file.name.replace(/\.[^.]+$/, "");
-      const { error } = await supabase.from("photos").insert({ url, album, caption });
-      if (error) throw new Error(error.message);
-    }
-  } catch (error) {
-    return { ok: false, message: (error as Error).message };
-  }
+  const names = form.getAll("photos_name").map(String);
+  // Caption starts as the file name without its extension.
+  const rows = urls.map((url, i) => ({ url, album, caption: (names[i] ?? "").replace(/\.[^.]+$/, "") }));
+  const { error } = await supabase.from("photos").insert(rows);
+  if (error) return { ok: false, message: error.message };
 
   refresh();
-  return { ok: true, message: `${files.length} photo(s) uploaded.` };
+  return { ok: true, message: `${urls.length} photo(s) uploaded.` };
 }
 
 /** Saves caption, album, date and visibility of one photo. */

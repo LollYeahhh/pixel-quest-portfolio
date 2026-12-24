@@ -55,6 +55,15 @@ export function filesFrom(form: FormData, name: string): File[] {
 }
 
 /**
+ * URLs of files the browser uploaded (see lib/upload-client.ts), sent as form
+ * field `name`. Only public URLs of our own bucket are kept.
+ */
+export function urlsFrom(form: FormData, name: string): string[] {
+  const prefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`;
+  return form.getAll(name).map(String).filter((url) => url.startsWith(prefix));
+}
+
+/**
  * Deletes a file given the public URL that uploadFile() returned.
  * URLs that are not from our bucket are ignored.
  */

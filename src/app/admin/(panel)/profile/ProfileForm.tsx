@@ -3,36 +3,75 @@
 /**
  * Player card form: photo, name, headline, bio, inventory, switches and CV.
  */
-import { useActionState, useState } from "react";
+import { useRef, useState } from "react";
 import { FormMessage } from "@/components/admin/FormMessage";
+import { PhotoCropper } from "@/components/admin/PhotoCropper";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { TagInput } from "@/components/admin/TagInput";
 import { Toggle } from "@/components/admin/Toggle";
-import type { Profile } from "@/lib/types";
+import { ACCEPT } from "@/lib/storage";
+import type { ActionResult, Profile } from "@/lib/types";
+import { uploadPicked } from "@/lib/upload-client";
 import { saveProfile } from "./actions";
 
 export function ProfileForm({ profile }: { profile: Profile | null }) {
-  const [state, formAction] = useActionState(saveProfile, null);
+  const [state, setState] = useState<ActionResult>(null);
+
+  // Upload picked files from the browser first, then save the form with their URLs.
+  async function submit(form: FormData) {
+    try {
+      await uploadPicked(form, [
+        { field: "photo", folder: "profile", allowed: ACCEPT.image },
+        { field: "cv", folder: "profile", allowed: ACCEPT.pdf },
+      ]);
+    } catch (error) {
+      setState({ ok: false, message: (error as Error).message });
+      return;
+    }
+    setState(await saveProfile(null, form));
+  }
   // Shows the newly picked photo before it is uploaded.
   const [photoPreview, setPhotoPreview] = useState(profile?.photo_url ?? "");
   const [cvName, setCvName] = useState("");
+  // Picked photo waiting in the crop dialog; the cropped result replaces it in the input.
+  const [toCrop, setToCrop] = useState<File | null>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
 
   return (
-    <form action={formAction} className="panel space-y-5">
+    <form action={submit} className="panel space-y-5">
       <h2 className="panel-title">Player card</h2>
 
       <div className="flex items-center gap-4">
-        <div className="size-24 border-4 border-yellow bg-inset bg-cover bg-center"
+        <div className="h-[120px] w-24 border-4 border-yellow bg-inset bg-cover bg-center"
           style={photoPreview ? { backgroundImage: `url(${photoPreview})` } : undefined} role="img" aria-label="Profile photo" />
         <label className="btn btn-ghost">
           Change photo
-          <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" className="sr-only"
+          <input ref={photoInput} type="file" name="photo" accept="image/png,image/jpeg,image/webp" className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) setPhotoPreview(URL.createObjectURL(file));
+              if (file) setToCrop(file);
             }} />
         </label>
       </div>
+
+      {toCrop && (
+        <PhotoCropper
+          file={toCrop}
+          aspect={4 / 5} // the Player page shows the photo at 4:5
+          onDone={(cropped) => {
+            // Put the cropped file in the input, so the form uploads it instead of the original.
+            const list = new DataTransfer();
+            list.items.add(cropped);
+            if (photoInput.current) photoInput.current.files = list.files;
+            setPhotoPreview(URL.createObjectURL(cropped));
+            setToCrop(null);
+          }}
+          onCancel={() => {
+            if (photoInput.current) photoInput.current.value = "";
+            setToCrop(null);
+          }}
+        />
+      )}
 
       <div>
         <label htmlFor="name" className="label">Name</label>

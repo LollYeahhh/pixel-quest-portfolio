@@ -8,12 +8,14 @@
  * also kept in React state.
  */
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { FormMessage } from "@/components/admin/FormMessage";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { TagInput } from "@/components/admin/TagInput";
 import { Toggle } from "@/components/admin/Toggle";
-import type { Project, Skill } from "@/lib/types";
+import { ACCEPT } from "@/lib/storage";
+import type { ActionResult, Project, Skill } from "@/lib/types";
+import { uploadPicked } from "@/lib/upload-client";
 import { slugify } from "@/lib/utils";
 import { saveProject } from "./actions";
 
@@ -28,11 +30,20 @@ type ProjectFormProps = {
 };
 
 export function ProjectForm({ project, skills, notice }: ProjectFormProps) {
+  const [state, setState] = useState<ActionResult>(notice ? { ok: true, message: notice } : null);
+
+  // Upload new images from the browser first, then save the form with their URLs.
   // The action only returns when something is wrong; on success it redirects.
-  const [state, formAction] = useActionState(
-    saveProject.bind(null, project?.id ?? null),
-    notice ? { ok: true, message: notice } : null,
-  );
+  async function submit(form: FormData) {
+    const folder = `projects/${slugify(String(form.get("slug") || form.get("title") || "project"))}`;
+    try {
+      await uploadPicked(form, [{ field: "images", folder, allowed: ACCEPT.image }]);
+    } catch (error) {
+      setState({ ok: false, message: (error as Error).message });
+      return;
+    }
+    setState(await saveProject(project?.id ?? null, null, form));
+  }
 
   // Values the live preview shows.
   const [title, setTitle] = useState(project?.title ?? "");
@@ -47,7 +58,7 @@ export function ProjectForm({ project, skills, notice }: ProjectFormProps) {
   const cover = keptImages[0] ?? newImagePreviews[0];
 
   return (
-    <form action={formAction} className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+    <form action={submit} className="grid gap-6 xl:grid-cols-[2fr_1fr]">
       {/* ── Left: the quest details ───────────────────────────── */}
       <div className="panel space-y-6">
         <div>

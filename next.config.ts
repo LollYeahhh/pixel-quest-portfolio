@@ -3,8 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
-      // Server Actions accept 1 MB by default; project screens and photos
-      // can be up to 10 MB each and several are sent in one save.
+      // Files are uploaded from the browser straight to Supabase (lib/upload-client.ts),
+      // so actions only get text. Kept high for local dev; Vercel caps requests at 4.5 MB anyway.
       bodySizeLimit: "50mb",
     },
     // src/proxy.ts runs on /admin, and the proxy buffers request bodies up to

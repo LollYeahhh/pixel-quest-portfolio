@@ -4,14 +4,28 @@
  * Drop zone for new photos. Picking files shows how many are ready;
  * the upload starts when you press "Upload".
  */
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { FormMessage } from "@/components/admin/FormMessage";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { ALBUMS } from "@/lib/constants";
+import { ACCEPT } from "@/lib/storage";
+import type { ActionResult } from "@/lib/types";
+import { uploadPicked } from "@/lib/upload-client";
 import { uploadPhotos } from "./actions";
 
 export function UploadForm() {
-  const [state, formAction] = useActionState(uploadPhotos, null);
+  const [state, setState] = useState<ActionResult>(null);
+
+  // Upload from the browser first, then add the photos with their URLs.
+  async function submit(form: FormData) {
+    try {
+      await uploadPicked(form, [{ field: "photos", folder: "photos", allowed: ACCEPT.image }]);
+    } catch (error) {
+      setState({ ok: false, message: (error as Error).message });
+      return;
+    }
+    setState(await uploadPhotos(null, form));
+  }
   const [picked, setPicked] = useState(0);
 
   // React clears the file input after a successful upload; clear the counter too
@@ -23,7 +37,7 @@ export function UploadForm() {
   }
 
   return (
-    <form action={formAction} className="space-y-3">
+    <form action={submit} className="space-y-3">
       <label className="flex cursor-pointer flex-col items-center gap-1 border-2 border-dashed border-line p-8 text-center hover:border-yellow">
         <span>⇪ {picked ? `${picked} photo(s) ready` : "Drag photos here or browse"}</span>
         <span className="text-sm text-subtle">JPG, PNG or WebP · up to 10 MB each</span>
