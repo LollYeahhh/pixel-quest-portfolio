@@ -15,7 +15,7 @@
  * Only on large screens (lg:); phones keep the plain stacked card.
  */
 import Link from "next/link";
-import { isPhoneShot, projectImages } from "@/lib/public-data";
+import { isPhoneShot } from "@/lib/public-data";
 import type { Project } from "@/lib/types";
 import { cx } from "@/lib/utils";
 
@@ -56,7 +56,7 @@ const flexCell = `${flexBase} lg:transition-[flex-grow]`;
 const growOnHover = `${flexBase} lg:hover:grow-[2.3] lg:focus-visible:grow-[2.3]`;
 
 function QuestCard({ project, index }: { project: Project; index: number }) {
-  const cover = projectImages(project)[0];
+  const cover = project.images[0];
   const phone = isPhoneShot(project);
 
   return (

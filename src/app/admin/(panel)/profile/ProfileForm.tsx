@@ -42,9 +42,27 @@ export function ProfileForm({ profile }: { profile: Profile | null }) {
         <label htmlFor="headline" className="label">Class / headline</label>
         <input id="headline" name="headline" defaultValue={profile?.headline} placeholder="UI/UX + Frontend" className="input" />
       </div>
+      <div className="grid gap-5 md:grid-cols-2">
+        <div>
+          <label htmlFor="guild" className="label">Guild (school / company)</label>
+          <input id="guild" name="guild" defaultValue={profile?.guild} placeholder="Telkom University Purwokerto" className="input" />
+        </div>
+        <div>
+          <label htmlFor="major" className="label">Major</label>
+          <input id="major" name="major" defaultValue={profile?.major} placeholder="Informatics" className="input" />
+        </div>
+      </div>
       <div>
         <label htmlFor="bio" className="label">Bio</label>
         <textarea id="bio" name="bio" rows={4} defaultValue={profile?.bio} className="input" />
+      </div>
+      <div>
+        <span className="label">Skill tree · main skills (◆)</span>
+        <TagInput name="skills_main" defaultValue={profile?.skills_main} />
+      </div>
+      <div>
+        <span className="label">Skill tree · extra skills (◇)</span>
+        <TagInput name="skills_extra" defaultValue={profile?.skills_extra} />
       </div>
       <div>
         <span className="label">Inventory (tools)</span>

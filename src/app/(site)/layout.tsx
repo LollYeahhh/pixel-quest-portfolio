@@ -3,11 +3,15 @@
  * The "(site)" folder groups these routes without adding "/site" to the URL.
  */
 import { Footer } from "@/components/site/Footer";
+import { Maintenance } from "@/components/site/Maintenance";
 import { NavBar } from "@/components/site/NavBar";
-import { getProjects, getSkills, projectsOfSkill, skillNote } from "@/lib/public-data";
+import { getProfile, getProjects, getSkills, projectsOfSkill, skillNote } from "@/lib/public-data";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
-  const [skills, projects] = await Promise.all([getSkills(), getProjects()]);
+  const [profile, skills, projects] = await Promise.all([getProfile(), getSkills(), getProjects()]);
+
+  // shortcut: answers 200, not 503; search engines may index the maintenance screen if it stays on for days.
+  if (profile?.maintenance) return <Maintenance />;
 
   const navSkills = skills
     .filter((s) => s.in_dropdown)

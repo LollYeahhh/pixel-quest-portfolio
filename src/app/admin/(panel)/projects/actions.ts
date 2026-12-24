@@ -61,6 +61,10 @@ export async function saveProject(id: string | null, _prev: ActionResult, form: 
     role: text(form, "role"),
     period: text(form, "period"),
     tools: form.getAll("tools").map(String),
+    screen_label: text(form, "screen_label"),
+    client: text(form, "client"),
+    // One feature per line, written "Title | description".
+    features: text(form, "features").split("\n").map((line) => line.trim()).filter(Boolean),
     featured: checked(form, "featured"),
     show_play: checked(form, "show_play"),
   };

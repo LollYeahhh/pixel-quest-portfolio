@@ -5,30 +5,26 @@
  */
 import Link from "next/link";
 import { NextLevelBanner } from "@/components/site/NextLevelBanner";
-import { firstName } from "@/components/site/Player";
+import { PlayerFace, firstName } from "@/components/site/Player";
 import { PageHeader, SubHeading } from "@/components/site/SectionTitle";
-import { getJourney, getProfile, getProjects, getSkills, getWorkLog, playerPhoto } from "@/lib/public-data";
-import type { WorkLog } from "@/lib/types";
+import { getProfile, getProjects, getWorkLog } from "@/lib/public-data";
 import { cx } from "@/lib/utils";
 
 export const metadata = { title: "Player · Erik Widianto" };
 
 export default async function PlayerPage() {
-  const [profile, projects, skills, journey, work] = await Promise.all([getProfile(), getProjects(), getSkills(), getJourney(), getWorkLog()]);
+  const [profile, projects, work] = await Promise.all([getProfile(), getProjects(), getWorkLog()]);
 
-  // Until migration 002 adds the work_log table, build the table from the Journey levels.
-  const rows: WorkLog[] = work.length
-    ? work
-    : [...journey].reverse().map((l, i) => ({ id: l.id, company: l.place, role: l.title, period: l.year_label, active: i === 0, sort_order: i }));
+  const rows = work;
 
   const stats = [
-    { label: "Guild", value: profile?.guild || journey[0]?.place },
+    { label: "Guild", value: profile?.guild },
     { label: "Major", value: profile?.major },
     { label: "Quests", value: `${projects.length} projects` },
     { label: "Roles", value: `${rows.length} so far` },
   ].filter((s) => s.value);
 
-  const mainSkills = profile?.skills_main?.length ? profile.skills_main : skills.filter((s) => s.in_dropdown).map((s) => s.name);
+  const mainSkills = profile?.skills_main ?? [];
   const extraSkills = profile?.skills_extra ?? [];
 
   return (
@@ -44,8 +40,7 @@ export default async function PlayerPage() {
             <i aria-hidden className="size-2.5 bg-green" />
             <span className="ml-1">P1 · {firstName(profile)}</span>
           </figcaption>
-          {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage / static file */}
-          <img src={playerPhoto(profile)} alt={`Photo of ${profile?.name ?? "the player"}`} className="aspect-[4/5] w-full object-cover" />
+          <PlayerFace profile={profile} className="aspect-[4/5] w-full object-cover text-9xl" />
         </figure>
 
         <div>
@@ -77,7 +72,7 @@ export default async function PlayerPage() {
       </section>
 
       <section className="mt-[120px] grid gap-16 lg:grid-cols-2">
-        <div>
+        <div className={cx(mainSkills.length + extraSkills.length === 0 && "hidden")}>
           <SubHeading eyebrow="Skill tree" title="What I can do" />
           <ul className="mt-7 flex flex-wrap gap-3">
             {mainSkills.map((name) => (
@@ -92,7 +87,7 @@ export default async function PlayerPage() {
             ))}
           </ul>
         </div>
-        <div>
+        <div className={cx(!profile?.inventory.length && "hidden")}>
           <SubHeading eyebrow="Inventory" title="Tools I use" />
           <ul className="mt-7 grid grid-cols-3 gap-3">
             {profile?.inventory.map((tool) => (
@@ -102,6 +97,7 @@ export default async function PlayerPage() {
         </div>
       </section>
 
+      {rows.length > 0 && (
       <section className="mt-[120px]">
         <SubHeading eyebrow="Quest log" title="Where I've worked" />
         <div className="mt-7 overflow-x-auto border-2 border-line bg-surface">
@@ -132,6 +128,7 @@ export default async function PlayerPage() {
           </table>
         </div>
       </section>
+      )}
 
       <NextLevelBanner eyebrow="Next level" title="See how I got here" primary={{ href: "/journey", label: "Open world map ▶" }} secondary={{ href: "/contact", label: "Send a message" }} />
     </div>

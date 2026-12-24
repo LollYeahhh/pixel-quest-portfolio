@@ -10,12 +10,21 @@ export function firstName(profile: Profile | null) {
   return (profile?.name.split(" ")[0] ?? "Player").toUpperCase();
 }
 
+/** The uploaded photo, or the first letter of the name until one is uploaded in Admin › Profile. */
+export function PlayerFace({ profile, className }: { profile: Profile | null; className: string }) {
+  const src = playerPhoto(profile);
+  if (!src) {
+    return <span aria-hidden className={cx("grid place-items-center bg-inset font-display text-line", className)}>{firstName(profile)[0]}</span>;
+  }
+  // eslint-disable-next-line @next/next/no-img-element -- Supabase Storage URL, no optimizer configured
+  return <img src={src} alt={`Photo of ${profile?.name ?? "the player"}`} className={className} />;
+}
+
 /** Home portrait (Figma: Player › Portrait 360×480, 6px cream border, 10,10 shadow, "P1 · ERIK" tag). */
 export function PlayerPhoto({ profile }: { profile: Profile | null }) {
   return (
     <figure className="relative w-full max-w-[360px] border-[6px] border-cream bg-inset shadow-[10px_10px_0_0_#000]">
-      {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage / static file, no optimizer configured */}
-      <img src={playerPhoto(profile)} alt={`Photo of ${profile?.name ?? "the player"}`} className="aspect-[3/4] w-full object-cover" />
+      <PlayerFace profile={profile} className="aspect-[3/4] w-full object-cover text-9xl" />
       <figcaption className="absolute bottom-3 left-3 border-2 border-inset bg-yellow px-2 py-1 font-label text-[9px] text-inset uppercase">
         P1 · {firstName(profile)}
       </figcaption>

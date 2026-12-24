@@ -77,6 +77,8 @@ export type Profile = {
   major?: string;
   skills_main?: string[];
   skills_extra?: string[];
+  /** Migration 003: true = public pages show the maintenance screen. */
+  maintenance?: boolean;
 };
 
 export type JourneyLevel = {

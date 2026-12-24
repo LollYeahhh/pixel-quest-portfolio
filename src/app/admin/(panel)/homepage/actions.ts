@@ -5,6 +5,7 @@
  */
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
+import { checked } from "@/lib/utils";
 
 /** Refreshes every page that shows the homepage sections. */
 function refresh() {
@@ -45,4 +46,17 @@ export async function saveSections(sections: { key: string; enabled: boolean }[]
 
   refresh();
   return { ok: true, message: "Homepage saved and published." };
+}
+
+/**
+ * Website status switch. "online" off = every public page shows the maintenance screen.
+ * Needs migration 003 (profile.maintenance).
+ */
+export async function setWebsiteOnline(form: FormData) {
+  const supabase = await requireAdmin();
+  // upsert so it also works when the profile row does not exist yet.
+  const { error } = await supabase.from("profile").upsert({ id: 1, maintenance: !checked(form, "online") });
+  if (error) throw new Error(error.message);
+  revalidatePath("/admin", "layout");
+  revalidatePath("/", "layout");
 }

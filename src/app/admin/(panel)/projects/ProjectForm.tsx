@@ -107,6 +107,17 @@ export function ProjectForm({ project, skills, notice }: ProjectFormProps) {
 
         <div className="grid gap-6 md:grid-cols-2">
           <div>
+            <label htmlFor="client" className="label">Client</label>
+            <input id="client" name="client" defaultValue={project?.client} placeholder="e.g. DikaFarm" className="input" />
+          </div>
+          <div>
+            <label htmlFor="screen_label" className="label">Card window label</label>
+            <input id="screen_label" name="screen_label" defaultValue={project?.screen_label} placeholder="e.g. Catalog" className="input" />
+          </div>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
             <label htmlFor="role" className="label">Role</label>
             <input id="role" name="role" defaultValue={project?.role} placeholder="UI/UX Designer" className="input" />
           </div>
@@ -119,6 +130,13 @@ export function ProjectForm({ project, skills, notice }: ProjectFormProps) {
         <div>
           <span className="label">Tools</span>
           <TagInput name="tools" defaultValue={project?.tools} onChange={setTools} />
+        </div>
+
+        <div>
+          <label htmlFor="features" className="label">What it does (one per line: Title | description)</label>
+          <textarea id="features" name="features" rows={4} defaultValue={project?.features?.join("\n")}
+            placeholder={"Plant catalog | Buyers browse the catalog on the website.\nOrder via WhatsApp | Orders go straight to the owner."}
+            className="input" />
         </div>
 
         {/* Images: existing ones can be removed; new ones are uploaded on save. */}

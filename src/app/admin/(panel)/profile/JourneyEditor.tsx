@@ -7,12 +7,16 @@ import { useState, useTransition } from "react";
 import { FormMessage } from "@/components/admin/FormMessage";
 import type { ActionResult, JourneyLevel } from "@/lib/types";
 import { moveItem } from "@/lib/utils";
-import { saveJourney } from "./actions";
+import { type LevelInput, saveJourney } from "./actions";
 
 /** A level in the editor. `key` is only for React; `id` is empty for new levels. */
-type Row = { key: string; id?: string; year_label: string; title: string; place: string };
+type Row = LevelInput & { key: string };
 
-const toRows = (levels: JourneyLevel[]): Row[] => levels.map((l) => ({ key: l.id, ...l }));
+const toRows = (levels: JourneyLevel[]): Row[] =>
+  levels.map((l) => ({
+    key: l.id, id: l.id, year_label: l.year_label, title: l.title, place: l.place,
+    kind: l.kind ?? "", status: l.status ?? "cleared", link_label: l.link_label ?? "", link_url: l.link_url ?? "",
+  }));
 
 export function JourneyEditor({ levels }: { levels: JourneyLevel[] }) {
   const [rows, setRows] = useState(() => toRows(levels));
@@ -28,17 +32,17 @@ export function JourneyEditor({ levels }: { levels: JourneyLevel[] }) {
   }
 
   /** Changes one field of one row. */
-  function edit(key: string, field: "year_label" | "title" | "place", value: string) {
+  function edit(key: string, field: Exclude<keyof LevelInput, "id">, value: string) {
     setRows((list) => list.map((r) => (r.key === key ? { ...r, [field]: value } : r)));
   }
 
   function addLevel() {
-    setRows((list) => [...list, { key: crypto.randomUUID(), year_label: "", title: "", place: "" }]);
+    setRows((list) => [...list, { key: crypto.randomUUID(), year_label: "", title: "", place: "", kind: "", status: "cleared", link_label: "", link_url: "" }]);
   }
 
   function save() {
     startSaving(async () => {
-      setResult(await saveJourney(rows.map(({ id, year_label, title, place }) => ({ id, year_label, title, place }))));
+      setResult(await saveJourney(rows));
     });
   }
 
@@ -61,6 +65,17 @@ export function JourneyEditor({ levels }: { levels: JourneyLevel[] }) {
                 placeholder="Title" aria-label={`Level ${index + 1} title`} className="input py-2" />
               <input value={row.place} onChange={(e) => edit(row.key, "place", e.target.value)}
                 placeholder="Place" aria-label={`Level ${index + 1} place`} className="input py-2 sm:col-span-2" />
+              <input value={row.kind} onChange={(e) => edit(row.key, "kind", e.target.value)}
+                placeholder="Kind (Work, Education…)" aria-label={`Level ${index + 1} kind`} className="input py-2" />
+              <select value={row.status} onChange={(e) => edit(row.key, "status", e.target.value)}
+                aria-label={`Level ${index + 1} status`} className="input py-2">
+                <option value="cleared">Cleared</option>
+                <option value="in_progress">In progress</option>
+              </select>
+              <input value={row.link_label} onChange={(e) => edit(row.key, "link_label", e.target.value)}
+                placeholder="Button label (optional)" aria-label={`Level ${index + 1} button label`} className="input py-2" />
+              <input value={row.link_url} onChange={(e) => edit(row.key, "link_url", e.target.value)}
+                placeholder="Button link, e.g. /projects/dikafarm" aria-label={`Level ${index + 1} button link`} className="input py-2" />
             </div>
 
             <div className="flex flex-col gap-1">

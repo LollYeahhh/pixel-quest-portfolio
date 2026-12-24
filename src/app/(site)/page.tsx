@@ -8,7 +8,7 @@
  */
 import Link from "next/link";
 import { QuestGrid } from "@/components/site/QuestCard";
-import { PlayerPhoto, QuestLogList, WorldMap, firstName } from "@/components/site/Player";
+import { PlayerFace, PlayerPhoto, QuestLogList, WorldMap, firstName } from "@/components/site/Player";
 import { ShootingStar } from "@/components/site/ShootingStar";
 import { SOCIALS } from "@/lib/constants";
 import {
@@ -20,7 +20,6 @@ import {
   getProjects,
   getSkills,
   getWorkLog,
-  playerPhoto,
   projectsOfSkill,
   skillNote,
 } from "@/lib/public-data";
@@ -67,23 +66,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     hero: () => <Hero profile={profile} projects={projects} journey={journey} work={work} />,
     quest_board: () => <QuestBoard projects={projects} platform={platform} />,
     skills_strip: () => <SkillsStrip skills={skills} projects={projects} />,
-    player: () => <PlayerSection profile={profile} skills={skills} work={work} />,
+    player: () => <PlayerSection profile={profile} work={work} />,
     world_map: () => <WorldMapSection journey={journey} markLast={profile?.mark_last_level ?? true} />,
     photo_reel: () => <PhotoReel photos={photos} />,
     contact: () => <ContactCta />,
   };
 
   return sections.map((key) => <div key={key}>{render[key]?.()}</div>);
-}
-
-/** Guild for the player card: the admin value, else the first Journey place. */
-function guildOf(profile: Profile | null, journey: JourneyLevel[]) {
-  return profile?.guild || journey[0]?.place || "";
-}
-
-/** Main skill tree chips (◆); falls back to the class line until migration 002 is run. */
-function mainSkills(profile: Profile | null, skills: Skill[]) {
-  return profile?.skills_main?.length ? profile.skills_main : skills.filter((s) => s.in_dropdown).map((s) => s.name);
 }
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -95,7 +84,7 @@ const countWord = (n: number) => WORDS[n] ?? String(n);
 function Hero({ profile, projects, journey, work }: { profile: Profile | null; projects: Project[]; journey: JourneyLevel[]; work: WorkLog[] }) {
   const years = journey.map((l) => l.year_label.match(/\d{4}/)?.[0]).filter(Boolean);
   // "Telkom University Purwokerto" → "Telkom Univ." to fit one line like the design.
-  const school = guildOf(profile, journey).replace(/University.*/i, "Univ.");
+  const school = (profile?.guild ?? "").replace(/University.*/i, "Univ.");
   const stats = [
     { value: projects.length, label: "Quests cleared", width: "lg:w-[200px]" },
     years.length > 1 && { value: `${years[0]}–${years[years.length - 1]}`, label: [profile?.major, school].filter(Boolean).join(", "), width: "lg:w-[260px]" },
@@ -159,7 +148,7 @@ function Hero({ profile, projects, journey, work }: { profile: Profile | null; p
           </dl>
         </div>
 
-        <PlayerCard profile={profile} guild={guildOf(profile, journey)} />
+        <PlayerCard profile={profile} guild={profile?.guild ?? ""} />
       </div>
     </section>
   );
@@ -179,8 +168,7 @@ function PlayerCard({ profile, guild }: { profile: Profile | null; guild: string
       </div>
       <div className="px-5 pt-5 pb-6">
         <div className="flex gap-5">
-          {/* eslint-disable-next-line @next/next/no-img-element -- Supabase Storage / static file */}
-          <img src={playerPhoto(profile)} alt="" className="size-[120px] shrink-0 border-4 border-yellow object-cover object-top" />
+          <PlayerFace profile={profile} className="size-[120px] shrink-0 border-4 border-yellow object-cover object-top text-6xl" />
           <div className="min-w-0">
             <p className="font-display text-[40px] leading-9 uppercase">{profile?.name}</p>
             <p className="mt-2 font-label text-[9px] text-muted uppercase">Class</p>
@@ -271,8 +259,8 @@ function SkillsStrip({ skills, projects }: { skills: Skill[]; projects: Project[
   );
 }
 
-function PlayerSection({ profile, skills, work }: { profile: Profile | null; skills: Skill[]; work: WorkLog[] }) {
-  const extra = profile?.skills_extra ?? [];
+function PlayerSection({ profile, work }: { profile: Profile | null; work: WorkLog[] }) {
+  const tree = [...(profile?.skills_main ?? []), ...(profile?.skills_extra ?? [])];
   return (
     <section className="bg-section">
       <div className={cx(WRAP, "pt-24 pb-16")}>
@@ -284,12 +272,16 @@ function PlayerSection({ profile, skills, work }: { profile: Profile | null; ski
           <div>
             <p className="text-xl leading-8 lg:text-[26px] lg:leading-[38px]">{profile?.bio}</p>
 
-            <p className="mt-8 font-label text-[9px] text-muted uppercase">Skill tree</p>
-            <ul className="mt-3 flex flex-wrap gap-3">
-              {[...mainSkills(profile, skills), ...extra].map((name) => (
-                <li key={name} className="border-[3px] border-line bg-raised px-4 py-3 text-lg leading-6 font-semibold">{name}</li>
-              ))}
-            </ul>
+            {tree.length > 0 && (
+              <>
+                <p className="mt-8 font-label text-[9px] text-muted uppercase">Skill tree</p>
+                <ul className="mt-3 flex flex-wrap gap-3">
+                  {tree.map((name) => (
+                    <li key={name} className="border-[3px] border-line bg-raised px-4 py-3 text-lg leading-6 font-semibold">{name}</li>
+                  ))}
+                </ul>
+              </>
+            )}
 
             {work.length > 0 && (
               <>

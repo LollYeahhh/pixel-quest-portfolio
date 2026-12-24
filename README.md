@@ -15,7 +15,7 @@ Website portfolio bergaya pixel milik Erik Widianto, dibuat dari desain Figma
    ```
 2. **Buat project Supabase** di https://supabase.com (gratis).
 3. **Buat tabel**: buka Supabase → *SQL Editor*, lalu jalankan isi
-   `supabase/schema.sql`. Setelah itu jalankan `supabase/seed.sql` untuk mengisi konten awal.
+   `supabase/schema.sql`. Setelah itu jalankan `supabase/seed.sql` (kategori skill + section homepage), lalu `supabase/migrations/002_design_fields.sql` dan `003_maintenance.sql`. Semua konten diisi lewat admin.
 4. **Matikan pendaftaran publik**: *Authentication → Sign In / Providers →* matikan
    "Allow new users to sign up". (Kalaupun lupa, akun baru tetap tidak bisa
    masuk admin, tapi lebih rapi dimatikan.)
@@ -40,7 +40,8 @@ Website portfolio bergaya pixel milik Erik Widianto, dibuat dari desain Figma
 ```
 supabase/
   schema.sql            Tabel, aturan keamanan (RLS) dan bucket file
-  seed.sql              Konten awal dari desain Figma
+  seed.sql              Kategori skill + section homepage (tanpa konten)
+  reset_content.sql     Hapus semua konten (mulai dari 0)
 src/
   proxy.ts              Jalan di setiap request /admin: cek login
   app/

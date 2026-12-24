@@ -35,6 +35,10 @@ export async function saveProfile(_prev: ActionResult, form: FormData): Promise<
     open_to_work: checked(form, "open_to_work"),
     show_cv_button: checked(form, "show_cv_button"),
     mark_last_level: checked(form, "mark_last_level"),
+    guild: text(form, "guild"),
+    major: text(form, "major"),
+    skills_main: form.getAll("skills_main").map(String),
+    skills_extra: form.getAll("skills_extra").map(String),
   };
 
   // Optional new files.
@@ -58,49 +62,75 @@ export async function saveProfile(_prev: ActionResult, form: FormData): Promise<
   return { ok: true, message: "Profile saved." };
 }
 
-/** One level as sent by the Journey editor. New levels have no id yet. */
-type LevelInput = { id?: string; year_label: string; title: string; place: string };
-
 /**
- * Replaces the whole list of Journey levels with what the editor shows:
- * removed levels are deleted, the rest are saved in the given order.
+ * Replaces a whole list (Journey levels or work log) with what the editor shows:
+ * removed rows are deleted, the rest are saved in the given order.
  */
-export async function saveJourney(levels: LevelInput[]): Promise<ActionResult> {
+async function replaceList(table: "journey_levels" | "work_log", items: ({ id?: string } & Record<string, unknown>)[]): Promise<ActionResult> {
   const supabase = await requireAdmin();
 
-  if (levels.some((l) => !l.year_label.trim() || !l.title.trim())) {
-    return { ok: false, message: "Every level needs a year and a title." };
-  }
-
-  // 1. Delete levels that are no longer in the list.
-  const keepIds = levels.flatMap((l) => (l.id ? [l.id] : []));
-  const { data: existing } = await supabase.from("journey_levels").select("id");
+  // 1. Delete rows that are no longer in the list.
+  const keepIds = items.flatMap((item) => (item.id ? [item.id] : []));
+  const { data: existing } = await supabase.from(table).select("id");
   const removeIds = (existing ?? []).map((row) => row.id).filter((id) => !keepIds.includes(id));
   if (removeIds.length) {
-    const { error } = await supabase.from("journey_levels").delete().in("id", removeIds);
+    const { error } = await supabase.from(table).delete().in("id", removeIds);
     if (error) return { ok: false, message: error.message };
   }
 
-  // 2. Update existing levels and insert new ones, numbered in list order.
-  const rows = levels.map((level, index) => ({
-    ...(level.id ? { id: level.id } : {}),
-    year_label: level.year_label.trim(),
-    title: level.title.trim(),
-    place: level.place.trim(),
-    sort_order: index + 1,
-  }));
+  // 2. Update existing rows and insert new ones, numbered in list order.
+  const rows = items.map(({ id, ...rest }, index) => ({ ...(id ? { id } : {}), ...rest, sort_order: index + 1 }));
   const updates = rows.filter((r) => "id" in r);
   const inserts = rows.filter((r) => !("id" in r));
-
   if (updates.length) {
-    const { error } = await supabase.from("journey_levels").upsert(updates);
+    const { error } = await supabase.from(table).upsert(updates);
     if (error) return { ok: false, message: error.message };
   }
   if (inserts.length) {
-    const { error } = await supabase.from("journey_levels").insert(inserts);
+    const { error } = await supabase.from(table).insert(inserts);
     if (error) return { ok: false, message: error.message };
   }
 
   refresh();
-  return { ok: true, message: "World map saved." };
+  return null;
+}
+
+/** One level as sent by the Journey editor. New levels have no id yet. */
+export type LevelInput = {
+  id?: string;
+  year_label: string;
+  title: string;
+  place: string;
+  kind: string;
+  status: "cleared" | "in_progress";
+  link_label: string;
+  link_url: string;
+};
+
+export async function saveJourney(levels: LevelInput[]): Promise<ActionResult> {
+  if (levels.some((l) => !l.year_label.trim() || !l.title.trim())) {
+    return { ok: false, message: "Every level needs a year and a title." };
+  }
+  const rows = levels.map((l) => ({
+    id: l.id,
+    year_label: l.year_label.trim(),
+    title: l.title.trim(),
+    place: l.place.trim(),
+    kind: l.kind.trim(),
+    status: l.status === "in_progress" ? "in_progress" : "cleared",
+    link_label: l.link_label.trim(),
+    link_url: l.link_url.trim(),
+  }));
+  return (await replaceList("journey_levels", rows)) ?? { ok: true, message: "World map saved." };
+}
+
+/** One job as sent by the work log editor. */
+export type JobInput = { id?: string; company: string; role: string; period: string; active: boolean };
+
+export async function saveWorkLog(jobs: JobInput[]): Promise<ActionResult> {
+  if (jobs.some((j) => !j.company.trim())) {
+    return { ok: false, message: "Every job needs a company." };
+  }
+  const rows = jobs.map((j) => ({ id: j.id, company: j.company.trim(), role: j.role.trim(), period: j.period.trim(), active: j.active }));
+  return (await replaceList("work_log", rows)) ?? { ok: true, message: "Work log saved." };
 }

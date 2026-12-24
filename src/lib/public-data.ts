@@ -74,35 +74,14 @@ export function skillNote(slug: string, projectCount: number): string {
   return `${projectCount} quest${projectCount === 1 ? "" : "s"}`;
 }
 
-/**
- * Screens shipped in public/projects (exported from the Figma design), used
- * until real screens are uploaded in Admin › Projects.
- */
-const DESIGN_SCREENS: Record<string, string> = {
-  dikafarm: "/projects/dikafarm.png",
-  noto: "/projects/noto.png",
-  "desa-dukuhtengah": "/projects/desa-dukuhtengah.png",
-  "kai-checksheet": "/projects/kai-checksheet.png",
-  sayabantu: "/projects/sayabantu.png",
-  "seven-inc": "/projects/seven-inc.png",
-  "is-program-web": "/projects/is-program-web.jpg",
-};
-
-/** All screens of a project: uploaded ones, else the design export. */
-export function projectImages(project: Project): string[] {
-  if (project.images.length) return project.images;
-  const fallback = DESIGN_SCREENS[project.slug];
-  return fallback ? [fallback] : [];
-}
-
 /** Mobile apps are shown whole (phone screen), websites are cropped from the top. */
 export function isPhoneShot(project: Project) {
   return project.platform === "mobile";
 }
 
-/** Portrait: the uploaded photo, else the one from the design. */
-export function playerPhoto(profile: Profile | null): string {
-  return profile?.photo_url || "/player.png";
+/** Portrait uploaded in Admin › Profile, or null when there is none yet. */
+export function playerPhoto(profile: Profile | null): string | null {
+  return profile?.photo_url || null;
 }
 
 /** "Title | description" → { title, body }. */

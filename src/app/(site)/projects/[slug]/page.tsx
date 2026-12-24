@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumb } from "@/components/site/SectionTitle";
-import { getProjects, getSkills, isPhoneShot, parseFeature, projectImages } from "@/lib/public-data";
+import { getProjects, getSkills, isPhoneShot, parseFeature } from "@/lib/public-data";
 import { cx } from "@/lib/utils";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -28,7 +28,7 @@ export default async function ProjectPage({ params }: Props) {
 
   const mainSkill = skills.find((s) => s.slug === project.skill_slugs[0]);
   const skillNames = project.skill_slugs.map((s) => skills.find((k) => k.slug === s)?.name ?? s);
-  const images = projectImages(project);
+  const images = project.images;
   const [hero, ...gallery] = images;
   const phone = isPhoneShot(project);
   const features = (project.features ?? []).map(parseFeature);
