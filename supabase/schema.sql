@@ -156,6 +156,23 @@ alter table public.profile           enable row level security;
 alter table public.journey_levels    enable row level security;
 alter table public.messages          enable row level security;
 
+-- Table privileges. Newer Supabase projects do not grant these automatically,
+-- so without them every query fails with "permission denied for table …".
+-- They only open the door; the RLS policies below still decide which rows
+-- each person may read or change.
+grant usage on schema public to anon, authenticated;
+grant select on
+  public.skills, public.projects, public.photos, public.homepage_sections,
+  public.profile, public.journey_levels
+  to anon, authenticated;
+grant insert on public.messages to anon, authenticated;
+grant select on public.admins to authenticated;
+grant select, insert, update, delete on
+  public.skills, public.projects, public.photos, public.homepage_sections,
+  public.profile, public.journey_levels, public.messages
+  to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+
 -- Admins can see their own allowlist row (used to check access after login).
 drop policy if exists "admins read self" on public.admins;
 create policy "admins read self" on public.admins

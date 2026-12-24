@@ -6,7 +6,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { requireAdmin } from "@/lib/auth";
-import type { HomepageSection, Project } from "@/lib/types";
+import type { HomepageSection, Project, Skill } from "@/lib/types";
 import { toggleSection } from "./homepage/actions";
 
 export default async function DashboardPage() {
@@ -15,7 +15,7 @@ export default async function DashboardPage() {
   // All queries are independent, so run them at the same time.
   const [projects, skills, photos, unread, sections] = await Promise.all([
     supabase.from("projects").select("id, title, skill_slugs, status, images").order("updated_at", { ascending: false }),
-    supabase.from("skills").select("id", { count: "exact", head: true }).eq("in_dropdown", true),
+    supabase.from("skills").select("slug, name, in_dropdown"),
     supabase.from("photos").select("id", { count: "exact", head: true }),
     supabase.from("messages").select("id", { count: "exact", head: true }).eq("is_read", false).eq("archived", false),
     supabase.from("homepage_sections").select("*").order("sort_order"),
@@ -24,9 +24,13 @@ export default async function DashboardPage() {
   const projectRows = (projects.data ?? []) as Pick<Project, "id" | "title" | "skill_slugs" | "status" | "images">[];
   const published = projectRows.filter((p) => p.status === "published").length;
 
+  // Show skill names ("UI/UX Design") instead of their slugs ("uiux").
+  const skillRows = (skills.data ?? []) as Pick<Skill, "slug" | "name" | "in_dropdown">[];
+  const skillName = (slug: string) => skillRows.find((s) => s.slug === slug)?.name ?? slug;
+
   const stats = [
     { label: "Projects", value: projectRows.length, note: `${published} live · ${projectRows.length - published} not live`, color: "border-t-yellow" },
-    { label: "Skills", value: skills.count ?? 0, note: "in the dropdown", color: "border-t-blue" },
+    { label: "Skills", value: skillRows.filter((s) => s.in_dropdown).length, note: "in the dropdown", color: "border-t-blue" },
     { label: "Photos", value: photos.count ?? 0, note: "on the Photography page", color: "border-t-pink" },
     { label: "Messages", value: unread.count ?? 0, note: "unread", color: "border-t-green" },
   ];
@@ -70,7 +74,7 @@ export default async function DashboardPage() {
                   />
                   <Link href={`/admin/projects/${project.id}`} className="flex-1 hover:text-yellow">
                     <span className="block font-semibold">{project.title}</span>
-                    <span className="block text-sm text-muted">{project.skill_slugs.join(" · ")}</span>
+                    <span className="block text-sm text-muted">{project.skill_slugs.map(skillName).join(" · ")}</span>
                   </Link>
                   <StatusBadge status={project.status} />
                 </li>

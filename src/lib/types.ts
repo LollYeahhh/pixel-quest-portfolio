@@ -36,6 +36,11 @@ export type Project = {
   show_play: boolean;
   sort_order: number;
   updated_at: string;
+  /** Added in migration 002 — may be missing until it is run. */
+  screen_label?: string;
+  client?: string;
+  /** "Title | description" per feature. */
+  features?: string[];
 };
 
 export type Photo = {
@@ -67,6 +72,11 @@ export type Profile = {
   show_cv_button: boolean;
   cv_url: string | null;
   mark_last_level: boolean;
+  /** Added in migration 002. */
+  guild?: string;
+  major?: string;
+  skills_main?: string[];
+  skills_extra?: string[];
 };
 
 export type JourneyLevel = {
@@ -74,6 +84,21 @@ export type JourneyLevel = {
   year_label: string;
   title: string;
   place: string;
+  sort_order: number;
+  /** Added in migration 002. */
+  kind?: string;
+  status?: "cleared" | "in_progress";
+  link_label?: string;
+  link_url?: string;
+};
+
+/** A row of the "Where I've worked" table (migration 002). */
+export type WorkLog = {
+  id: string;
+  company: string;
+  role: string;
+  period: string;
+  active: boolean;
   sort_order: number;
 };
 
@@ -92,4 +117,4 @@ export type Message = {
  * What a form's server action sends back, so the form can show
  * "Saved" or the error text next to the Save button.
  */
-export type ActionResult = { ok: boolean; message: string } | null;
+export type ActionResult = { ok: boolean; message: string; /** Set on contact-form success, to replay the toast. */ sentAt?: number } | null;

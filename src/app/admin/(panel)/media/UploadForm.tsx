@@ -4,7 +4,7 @@
  * Drop zone for new photos. Picking files shows how many are ready;
  * the upload starts when you press "Upload".
  */
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { FormMessage } from "@/components/admin/FormMessage";
 import { SubmitButton } from "@/components/admin/SubmitButton";
 import { ALBUMS } from "@/lib/constants";
@@ -14,10 +14,13 @@ export function UploadForm() {
   const [state, formAction] = useActionState(uploadPhotos, null);
   const [picked, setPicked] = useState(0);
 
-  // React clears the file input after a successful upload; clear the counter too.
-  useEffect(() => {
+  // React clears the file input after a successful upload; clear the counter too
+  // (done during render when a new result arrives, so no extra effect is needed).
+  const [lastState, setLastState] = useState(state);
+  if (state !== lastState) {
+    setLastState(state);
     if (state?.ok) setPicked(0);
-  }, [state]);
+  }
 
   return (
     <form action={formAction} className="space-y-3">

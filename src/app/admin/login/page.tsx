@@ -2,6 +2,7 @@
  * Admin login page (Figma: "ADMIN · Login").
  * A night sky with a login window in the middle and grass at the bottom.
  */
+import { signOut } from "./actions";
 import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "Admin · Log in" };
@@ -23,11 +24,21 @@ export default async function LoginPage({ searchParams }: Props) {
           <h2 className="font-display text-4xl leading-none">WELCOME BACK</h2>
           <p className="mb-6 text-sm text-muted">Only you can edit this portfolio.</p>
 
-          {error === "not-admin" && (
-            <p role="alert" className="mb-4 text-red">⚠ This account is not an admin.</p>
+          {error === "not-admin" ? (
+            // Signed in, but not in the `admins` table: offer a way out
+            // instead of the login form.
+            <div role="alert" className="space-y-4">
+              <p className="text-red">⚠ This account is signed in but is not an admin.</p>
+              <p className="text-sm text-muted">
+                Add it to the <code>admins</code> table in Supabase (see README step 6), then sign in again.
+              </p>
+              <form action={signOut}>
+                <button className="btn btn-primary w-full">⏻ Sign out</button>
+              </form>
+            </div>
+          ) : (
+            <LoginForm />
           )}
-
-          <LoginForm />
         </div>
       </section>
     </main>

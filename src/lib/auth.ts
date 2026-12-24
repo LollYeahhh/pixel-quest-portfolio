@@ -10,7 +10,9 @@ import { createClient } from "@/lib/supabase/server";
 /**
  * Returns a Supabase client for a signed-in admin.
  * Not signed in → goes to the login page.
- * Signed in but not in the `admins` table → signed out and sent to login.
+ * Signed in but not in the `admins` table → login page with an error and a
+ * "Sign out" button. (Signing out here would not work: pages cannot change
+ * cookies, so the user would bounce between login and /admin forever.)
  */
 export async function requireAdmin() {
   const supabase = await createClient();
@@ -26,10 +28,7 @@ export async function requireAdmin() {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (!admin) {
-    await supabase.auth.signOut();
-    redirect("/admin/login?error=not-admin");
-  }
+  if (!admin) redirect("/admin/login?error=not-admin");
 
   return supabase;
 }

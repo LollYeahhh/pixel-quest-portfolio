@@ -16,7 +16,7 @@ export async function updateSession(request: NextRequest) {
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
       cookies: {
         getAll() {
@@ -46,7 +46,10 @@ export async function updateSession(request: NextRequest) {
   if (isAdminArea && !isLoginPage && !user) {
     return NextResponse.redirect(new URL("/admin/login", request.url));
   }
-  if (isLoginPage && user) {
+  // A signed-in user on the login page normally goes to the dashboard, except
+  // when the page is showing an error (e.g. "not an admin"); otherwise
+  // /admin would send them back here and the two pages would loop.
+  if (isLoginPage && user && !request.nextUrl.searchParams.has("error")) {
     return NextResponse.redirect(new URL("/admin", request.url));
   }
 

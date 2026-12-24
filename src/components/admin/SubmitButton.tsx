@@ -13,9 +13,11 @@ type SubmitButtonProps = {
   className?: string;
   /** Sent as the "intent" field, so one form can have several buttons. */
   intent?: string;
+  /** Text while the action runs. */
+  pendingText?: string;
 };
 
-export function SubmitButton({ children, variant = "primary", className, intent }: SubmitButtonProps) {
+export function SubmitButton({ children, variant = "primary", className, intent, pendingText = "Saving…" }: SubmitButtonProps) {
   const { pending } = useFormStatus();
 
   return (
@@ -26,7 +28,7 @@ export function SubmitButton({ children, variant = "primary", className, intent 
       disabled={pending}
       className={cx("btn", `btn-${variant}`, className)}
     >
-      {pending ? "Saving…" : children}
+      {pending ? pendingText : children}
     </button>
   );
 }

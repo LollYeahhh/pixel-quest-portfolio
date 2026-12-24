@@ -1,36 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pixel Quest Portfolio
 
-## Getting Started
+Website portfolio bergaya pixel milik Erik Widianto, dibuat dari desain Figma
+"UI/UX PORTO". Tahap ini berisi **dashboard admin**. Situs publik menyusul.
 
-First, run the development server:
+**Stack:** Next.js (App Router) · TypeScript · Tailwind CSS v4 · Supabase (database, login, penyimpanan file).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## 1. Setup pertama kali
+
+1. **Install paket**
+   ```bash
+   npm install
+   ```
+2. **Buat project Supabase** di https://supabase.com (gratis).
+3. **Buat tabel**: buka Supabase → *SQL Editor*, lalu jalankan isi
+   `supabase/schema.sql`. Setelah itu jalankan `supabase/seed.sql` untuk mengisi konten awal.
+4. **Matikan pendaftaran publik**: *Authentication → Sign In / Providers →* matikan
+   "Allow new users to sign up". (Kalaupun lupa, akun baru tetap tidak bisa
+   masuk admin, tapi lebih rapi dimatikan.)
+5. **Buat akun admin**: *Authentication → Users → Add user*, lalu isi email dan password-mu.
+6. **Jadikan akun itu admin**: di SQL Editor jalankan (ganti emailnya):
+   ```sql
+   insert into public.admins (user_id)
+   select id from auth.users where email = 'email-kamu@contoh.com';
+   ```
+7. **Isi environment**: salin `.env.example` menjadi `.env.local`, lalu isi URL dan
+   publishable key dari tombol *Connect → App Frameworks → Next.js*.
+8. **Jalankan**
+   ```bash
+   npm run dev
+   ```
+   Buka http://localhost:3000/admin dan login.
+
+---
+
+## 2. Struktur folder
+
+```
+supabase/
+  schema.sql            Tabel, aturan keamanan (RLS) dan bucket file
+  seed.sql              Konten awal dari desain Figma
+src/
+  proxy.ts              Jalan di setiap request /admin: cek login
+  app/
+    globals.css         Token warna/font dari design system + kelas .btn, .input, .panel
+    layout.tsx          Memuat 3 font pixel
+    admin/
+      login/            Halaman login + aksi sign in / sign out
+      (panel)/          Semua halaman admin yang punya sidebar
+        layout.tsx      Sidebar + cek admin
+        page.tsx        Dashboard
+        projects/       Daftar, tambah, edit, hapus proyek
+        skills/         Item dropdown Skills
+        homepage/       Nyalakan/matikan dan urutkan section beranda
+        media/          Foto untuk halaman Photography
+        profile/        Player card + level World map
+        messages/       Pesan dari form Contact
+  components/admin/     Komponen UI kecil yang dipakai ulang (Toggle, Modal, TagInput, …)
+  lib/
+    supabase/           Koneksi Supabase (server + proxy)
+    auth.ts             requireAdmin(): cek akses di setiap halaman dan aksi
+    storage.ts          Upload / hapus file
+    constants.ts        Daftar tetap (album foto)
+    types.ts            Tipe data tiap tabel
+    utils.ts            Fungsi bantu kecil (slugify, moveItem, …)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 3. Pola yang dipakai di seluruh kode
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Halaman (`page.tsx`)** adalah *Server Component*: mengambil data langsung dari Supabase.
+- **Perubahan data** lewat *Server Action* di file `actions.ts` di folder yang sama.
+  Setiap aksi diawali `requireAdmin()`, karena Server Action bisa dipanggil langsung dari luar.
+- **Filter, pencarian, dan item terpilih** disimpan di URL (`?skill=uiux`, `?photo=…`),
+  jadi cukup pakai link biasa tanpa state di browser.
+- **Komponen interaktif** (form dengan preview, editor urutan) diberi `"use client"` dan
+  dipisah ke file sendiri.
+- **Keamanan berlapis**: proxy (harus login) → `requireAdmin()` (harus ada di tabel
+  `admins`) → RLS database (yang terakhir menentukan).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 4. Perintah
 
-## Learn More
+| Perintah        | Fungsi                          |
+|-----------------|---------------------------------|
+| `npm run dev`   | Server lokal untuk development  |
+| `npm run build` | Build produksi + cek tipe       |
+| `npm run lint`  | Cek gaya dan kesalahan kode     |
+| `npm test`      | Tes untuk fungsi di `lib/utils` |
 
-To learn more about Next.js, take a look at the following resources:
+## 5. Deploy
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Push ke GitHub, import di https://vercel.com, lalu isi dua environment variable yang
+sama seperti di `.env.local`.

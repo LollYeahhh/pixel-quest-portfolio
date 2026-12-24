@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
       // can be up to 10 MB each and several are sent in one save.
       bodySizeLimit: "50mb",
     },
+    // src/proxy.ts runs on /admin, and the proxy buffers request bodies up to
+    // 10 MB by default. Keep it equal to the limit above, or big uploads get cut off.
+    proxyClientMaxBodySize: "50mb",
   },
   turbopack: {
     rules: {

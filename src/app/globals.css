@@ -41,6 +41,12 @@
   --shadow-px2: 2px 2px 0 0 #000;
   --shadow-px4: 4px 4px 0 0 #000;
   --shadow-px8: 8px 8px 0 0 #000;
+
+  /* Motion: every transition-* class uses this soft ease-out curve and length,
+     so hovers glide in and out instead of snapping (no duration-* needed). */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 450ms;
+  --default-transition-timing-function: var(--ease-smooth);
 }
 
 /* =============================================================================
@@ -85,8 +91,8 @@ body {
   /* Buttons. .btn is the base; add one colour variant. */
   .btn {
     @apply inline-flex cursor-pointer items-center justify-center gap-2 border-2 px-5 py-3
-      font-label text-[11px] uppercase transition-[translate,background-color,box-shadow]
-      duration-100 hover:-translate-x-px hover:-translate-y-px active:translate-0
+      font-label text-[11px] uppercase transition-[translate,background-color,border-color,color,box-shadow]
+      duration-200 hover:-translate-x-px hover:-translate-y-px active:translate-0
       disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
@@ -118,4 +124,150 @@ body {
   .chip-active {
     @apply border-yellow bg-yellow text-inset hover:text-inset;
   }
+}
+
+/* =============================================================================
+   Public site — sizes copied from the Figma frames "WEB · …" (1440 wide).
+   ========================================================================== */
+@layer components {
+  /* Big public buttons (Figma: Button / HIRE ME, DOWNLOAD CV …): 3px border, 4,4 shadow. */
+  .qbtn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 border-[3px] px-6 py-[18px]
+      font-label text-xs leading-[18px] whitespace-nowrap uppercase shadow-px4
+      transition-[background-color,border-color,color,box-shadow];
+  }
+  .qbtn-primary {
+    @apply border-inset bg-yellow text-inset hover:bg-highlight hover:shadow-px2;
+  }
+  .qbtn-ghost {
+    @apply border-cream bg-page text-cream hover:border-yellow hover:text-yellow;
+  }
+
+  /* Small square chip: "CLASS · UI/UX", "OPEN TO WORK", "ACTIVE". Colour via text-* / border-*. */
+  .qchip {
+    @apply inline-flex items-center gap-2 border-2 bg-inset px-3 py-2 font-label text-[8px] leading-3 whitespace-nowrap uppercase;
+  }
+
+  /* Eyebrow + title used by every page section. */
+  .eyebrow {
+    @apply font-label text-[8px] leading-3 text-yellow uppercase;
+  }
+  .h-section {
+    @apply mt-2.5 font-display text-[44px] leading-[44px] uppercase;
+  }
+}
+
+/* Hero sky (Figma: Hero gradient #0b0b24 → #25205a). */
+.hero-sky {
+  background: linear-gradient(to bottom, #0b0b24, #25205a);
+}
+/* Contact sky (Figma: #10102a → #2a2466). */
+.contact-sky {
+  background: linear-gradient(to bottom, #10102a, #2a2466);
+}
+/* Quest board: 4×4 dots every 48 px. */
+.dot-grid {
+  background: var(--color-page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect width='4' height='4' fill='%231c1c44'/%3E%3C/svg%3E");
+}
+
+/* Home ends with the contact section, which draws its own ground + footer text. */
+body:has(#home-contact) .site-footer {
+  display: none;
+}
+
+/* =============================================================================
+   Motion from the Figma prototype
+   ========================================================================== */
+/* "Back to top" and #quests links scroll smoothly (Figma: Scroll to, animated). */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Page change: Figma "Dissolve, 250 ms ease-out". Used by src/app/(site)/template.tsx. */
+@keyframes dissolve-in {
+  from { opacity: 0; }
+}
+.page-dissolve {
+  animation: dissolve-in 450ms var(--ease-smooth);
+}
+
+/* Photo lightbox (native <dialog>) fades in softly instead of snapping open. */
+.lightbox[open] {
+  animation: dissolve-in 350ms var(--ease-smooth);
+}
+
+/* "Message sent" toast: slides in, stays, then fades out (Figma: After delay → Close overlay). */
+@keyframes toast-life {
+  0% { opacity: 0; translate: 0 16px; }
+  8%, 85% { opacity: 1; translate: 0 0; }
+  100% { opacity: 0; visibility: hidden; }
+}
+.toast {
+  animation: toast-life 4.5s var(--ease-smooth) forwards;
+}
+
+/* Hero moon: drifts slowly across the sky from right to left on a low arc,
+   then starts again on the right.
+   Negative delay = it starts near its Figma spot (top right). */
+@keyframes moon-drift {
+  0%   { left: 100%;  translate: 0 0; }
+  50%  { translate: 0 -28px; }
+  100% { left: -80px; translate: 0 0; }
+}
+.moon-drift {
+  animation: moon-drift 120s linear -8s infinite;
+}
+
+/* Moon phases: one phase per crossing — crescent, then full, then new (faint), then again.
+   The phase only changes while the moon is off-screen, because this cycle (360s)
+   is exactly three drift crossings (120s each) with the same -8s delay.
+   A dark pixel disc (the moon's own shape) covers part of the moon; both are
+   clipped to the moon shape. At "new" it covers all, at 82% opacity so the moon stays faintly visible. */
+.moon-disc,
+.moon-shadow {
+  mask: url("/art/moon.svg") center / 100% 100% no-repeat;
+}
+.moon-shadow {
+  background: #14123a;
+  opacity: 0.82;
+  translate: 100% 0; /* no animation (reduced motion): full moon */
+  animation: moon-phase 360s step-end -8s infinite;
+}
+@keyframes moon-phase {
+  0%, 100% { translate: -16px 0; } /* 1st crossing: crescent, lit on the right */
+  33.333%  { translate: 100% 0; }  /* 2nd crossing: full */
+  66.667%  { translate: 0 0; }     /* 3rd crossing: new (faint) */
+}
+
+/* Shooting star (placed and replayed once a minute by components/site/ShootingStar.tsx):
+   streaks down-left for 1.5s, fading in and out.
+   Pixel look: a cream head with a stepped fading tail. */
+.shooting-star {
+  background: linear-gradient(to right, var(--color-cream) 0 8px, #f3ead399 8px 24px, #f3ead344 24px 56px, transparent 56px);
+  rotate: -26.6deg;
+  opacity: 0;
+  animation: shooting-star 1.5s linear forwards;
+}
+@keyframes shooting-star {
+  0%   { translate: 0 0;          opacity: 0; }
+  12%  { opacity: 1; }
+  80%  { opacity: 1; }
+  100% { translate: -300px 150px; opacity: 0; }
+}
+
+/* Hero clouds: drift right to left in 1 minute (twice as fast as the moon).
+   They end at translate -100% so clouds of any width leave the screen fully. */
+@keyframes cloud-drift {
+  from { left: 100%; translate: 0 0; }
+  to   { left: 0;    translate: -100% 0; }
+}
+.cloud-drift { animation: cloud-drift 60s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  /* No drifting for people who turned motion off: the moon stays at its design spot. */
+  .moon-drift { animation: none !important; left: calc(50% + 596px); }
+  .moon-shadow { animation: none !important; }
+  .cloud-drift { animation: none !important; }
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }

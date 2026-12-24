@@ -47,6 +47,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
       <PageHeader
         title="Projects"
         description="Add, edit, hide or delete the quests shown on the site."
+        query={q}
         actions={<Link href="/admin/projects/new" className="btn btn-primary">+ Add project</Link>}
       />
 
@@ -60,11 +61,12 @@ export default async function ProjectsPage({ searchParams }: Props) {
             </Link>
           ))}
 
-          {/* Search: a plain GET form updates ?q= in the URL. */}
-          <form className="ml-auto" role="search">
-            {skill && <input type="hidden" name="skill" value={skill} />}
-            <input name="q" defaultValue={q} placeholder="⌕ Search title…" aria-label="Search projects" className="input w-64 py-2" />
-          </form>
+          {/* Searching happens in the header search box (it sends ?q= here). */}
+          {q && (
+            <Link href={skill ? `/admin/projects?skill=${skill}` : "/admin/projects"} className="link ml-auto">
+              ✕ Clear search “{q}”
+            </Link>
+          )}
         </div>
 
         <div className="panel overflow-x-auto p-0">
